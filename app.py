@@ -48,11 +48,12 @@ st.markdown(
         color: #0F172A;
     }
     section[data-testid="stSidebar"] {
-        min-width: 285px !important;
-        background: rgba(255, 255, 255, 0.88);
+        width: 255px !important;
+        min-width: 255px !important;
+        background: rgba(255, 255, 255, 0.92);
         backdrop-filter: blur(20px);
         border-left: 1px solid #E2E8F0;
-        padding-top: 12px;
+        padding-top: 0.75rem !important;
     }
     .stTabs [data-baseweb="tab-list"] {
         background: #E2E8F0;
@@ -239,12 +240,29 @@ if "resources_df" not in st.session_state:
 # Sidebar Navigation (streamlit-option-menu)
 # -----------------------------------------------------------------------------
 with st.sidebar:
-    st.markdown(f"### 🏢 {company['company_name']}")
-    st.caption(f"الخطة: **{company.get('plan_status', 'Enterprise')}**")
-    st.divider()
+    st.markdown(
+        '<div style="display:flex;align-items:center;gap:10px;padding:4px 0 8px 0;">'
+        '<svg width="36" height="36" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">'
+        '<defs>'
+        '<linearGradient id="qTop" x1="0" y1="0" x2="40" y2="20" gradientUnits="userSpaceOnUse"><stop stop-color="#38BDF8"/><stop offset="1" stop-color="#2563EB"/></linearGradient>'
+        '<linearGradient id="qLeft" x1="0" y1="12" x2="20" y2="40" gradientUnits="userSpaceOnUse"><stop stop-color="#1D4ED8"/><stop offset="1" stop-color="#0F172A"/></linearGradient>'
+        '<linearGradient id="qRight" x1="20" y1="12" x2="40" y2="40" gradientUnits="userSpaceOnUse"><stop stop-color="#0EA5E9"/><stop offset="1" stop-color="#1E40AF"/></linearGradient>'
+        '</defs>'
+        '<polygon points="20,3 36,12 20,21 4,12" fill="url(#qTop)"/>'
+        '<polygon points="4,12 20,21 20,37 4,28" fill="url(#qLeft)"/>'
+        '<polygon points="36,12 20,21 20,37 36,28" fill="url(#qRight)"/>'
+        '<circle cx="20" cy="21" r="4" fill="#10B981" stroke="#FFFFFF" stroke-width="1.5"/>'
+        '</svg>'
+        '<div>'
+        '<div style="font-size:1.25rem;font-weight:800;color:#0F172A;line-height:1.1;">قرار</div>'
+        '<span style="background:#EFF6FF;color:#1D4ED8;font-size:0.65rem;font-weight:700;padding:1px 7px;border-radius:10px;border:1px solid #BFDBFE;">QARAR AI</span>'
+        '</div></div>',
+        unsafe_allow_html=True,
+    )
+    st.caption(f"🏢 {company['company_name']} · **{company.get('plan_status', 'Enterprise')}**")
 
     selected_nav = option_menu(
-        menu_title="القائمة الرئيسية",
+        menu_title=None,
         options=[
             "مركز البيانات والربط",
             "غرفة العمليات المثلى",
@@ -253,17 +271,15 @@ with st.sidebar:
             "سجل القرارات السابقة",
         ],
         icons=["database", "cpu", "sliders", "graph-up-arrow", "clock-history"],
-        menu_icon="lightning-charge",
         default_index=0,
         styles={
-            "container": {"padding": "4px", "background-color": "transparent"},
-            "icon": {"color": "#2563EB", "font-size": "17px"},
-            "nav-link": {"font-family": "Cairo", "font-size": "14px", "text-align": "right", "color": "#475569", "border-radius": "8px", "--hover-color": "#F1F5F9"},
+            "container": {"padding": "2px", "background-color": "transparent"},
+            "icon": {"color": "#2563EB", "font-size": "16px"},
+            "nav-link": {"font-family": "Cairo", "font-size": "13.5px", "text-align": "right", "color": "#475569", "padding": "7px 12px", "border-radius": "8px", "--hover-color": "#F1F5F9"},
             "nav-link-selected": {"background-color": "#EFF6FF", "color": "#1D4ED8", "font-weight": "700"},
         },
     )
 
-    st.divider()
     objective_mode = st.radio(
         "🎯 معيار التحسين:",
         [
@@ -272,13 +288,13 @@ with st.sidebar:
             "توازن ذكي | Balanced",
         ],
     )
-    shift_hours = st.select_slider("🕒 نظام الورديات (ساعة/يوم)", options=[8, 12, 16, 24], value=24)
-    default_start_date = (datetime.now() + timedelta(days=1)).date()
-    start_date_in = st.date_input("📅 تاريخ بدء الجدولة", value=default_start_date)
-    start_dt = datetime.combine(start_date_in, datetime.min.time()).replace(hour=8, minute=0)
 
-    with st.expander("🤖 إعدادات المستشار الذكي (AI)"):
-        ai_provider = st.selectbox("المزود", ["OpenAI", "Claude", "Gemini"])
+    with st.expander("⚙️ إعدادات متقدمة"):
+        shift_hours = st.select_slider("🕒 الورديات (ساعة/يوم)", options=[8, 12, 16, 24], value=24)
+        default_start_date = (datetime.now() + timedelta(days=1)).date()
+        start_date_in = st.date_input("📅 تاريخ البدء", value=default_start_date)
+        start_dt = datetime.combine(start_date_in, datetime.min.time()).replace(hour=8, minute=0)
+        ai_provider = st.selectbox("🤖 مزود AI", ["OpenAI", "Claude", "Gemini"])
         api_key = st.text_input("مفتاح API (اختياري)", type="password")
 
     if st.button("🚪 تسجيل الخروج", use_container_width=True):
