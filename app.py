@@ -1,5 +1,6 @@
 from datetime import datetime, timedelta
 import io
+import textwrap
 import pandas as pd
 import plotly.express as px
 import streamlit as st
@@ -33,7 +34,7 @@ st.set_page_config(
 )
 
 st.markdown(
-    """
+    textwrap.dedent("""
     <style>
     @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap');
 
@@ -43,11 +44,13 @@ st.markdown(
         font-family: 'Cairo', sans-serif !important;
         direction: rtl;
         text-align: right;
-        background-color: #F4F6F9;
+        background: radial-gradient(circle at 15% 15%, #EFF6FF 0%, #F8FAFC 45%, #EEF2FF 100%);
         color: #0F172A;
     }
     section[data-testid="stSidebar"] {
-        background-color: #FFFFFF;
+        min-width: 285px !important;
+        background: rgba(255, 255, 255, 0.88);
+        backdrop-filter: blur(20px);
         border-left: 1px solid #E2E8F0;
         padding-top: 12px;
     }
@@ -69,22 +72,23 @@ st.markdown(
         box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
     }
     .exec-header {
-        background-color: #FFFFFF;
+        background: rgba(255, 255, 255, 0.85);
+        backdrop-filter: blur(18px);
         color: #0F172A;
-        padding: 18px 24px;
-        border-radius: 16px;
-        margin-bottom: 20px;
+        padding: 18px 26px;
+        border-radius: 18px;
+        margin-bottom: 22px;
         display: flex;
         justify-content: space-between;
         align-items: center;
-        border: 1px solid #E2E8F0;
-        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+        border: 1px solid rgba(255, 255, 255, 0.85);
+        box-shadow: 0 20px 40px -15px rgba(15, 23, 42, 0.08), 0 4px 12px -2px rgba(37, 99, 235, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.9);
     }
     .exec-badge {
         background-color: #ECFDF5;
         color: #059669;
         border: 1px solid #A7F3D0;
-        padding: 5px 14px;
+        padding: 6px 14px;
         border-radius: 20px;
         font-size: 0.85rem;
         font-weight: 700;
@@ -93,14 +97,19 @@ st.markdown(
         display: grid;
         grid-template-columns: repeat(4, 1fr);
         gap: 16px;
-        margin-bottom: 20px;
+        margin-bottom: 22px;
     }
     .bento-card {
-        background: #FFFFFF;
-        border: 1px solid #E2E8F0;
+        background: rgba(255, 255, 255, 0.88);
+        backdrop-filter: blur(18px);
+        border: 1px solid rgba(255, 255, 255, 0.85);
         border-radius: 16px;
         padding: 20px;
-        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+        box-shadow: 0 20px 40px -15px rgba(15, 23, 42, 0.08), 0 4px 12px -2px rgba(37, 99, 235, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+        transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .bento-card:hover {
+        transform: perspective(1000px) rotateX(1.5deg) translateY(-4px);
     }
     .bento-top {
         display: flex;
@@ -110,23 +119,15 @@ st.markdown(
     }
     .bento-title { font-size: 0.85rem; color: #64748B; font-weight: 600; }
     .bento-icon {
-        width: 34px; height: 34px; border-radius: 10px;
+        width: 36px; height: 36px; border-radius: 10px;
         display: flex; align-items: center; justify-content: center;
-        font-size: 1rem;
+        font-size: 1.05rem;
     }
     .bento-val { font-size: 1.65rem; font-weight: 800; color: #0F172A; font-variant-numeric: tabular-nums; }
     .bento-delta {
         display: inline-block; margin-top: 6px; padding: 2px 10px;
         border-radius: 12px; font-size: 0.75rem; font-weight: 700;
         background: #EFF6FF; color: #2563EB;
-    }
-    .card-box {
-        background: #FFFFFF;
-        border: 1px solid #E2E8F0;
-        border-radius: 16px;
-        padding: 20px;
-        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
-        margin-bottom: 16px;
     }
     .stButton > button {
         border-radius: 10px;
@@ -141,23 +142,14 @@ st.markdown(
         box-shadow: 0 4px 12px rgba(37, 99, 235, 0.12);
     }
     </style>
-    """,
+    """).strip(),
     unsafe_allow_html=True,
 )
 
 
 def render_bento_kpis(items):
     cards_html = "".join(
-        f"""
-        <div class="bento-card">
-            <div class="bento-top">
-                <span class="bento-title">{it['title']}</span>
-                <span class="bento-icon" style="background:{it['bg']}; color:{it['fg']};">{it['icon']}</span>
-            </div>
-            <div class="bento-val">{it['value']}</div>
-            <span class="bento-delta">{it['delta']}</span>
-        </div>
-        """
+        f'<div class="bento-card"><div class="bento-top"><span class="bento-title">{it["title"]}</span><span class="bento-icon" style="background:{it["bg"]}; color:{it["fg"]};">{it["icon"]}</span></div><div class="bento-val">{it["value"]}</div><span class="bento-delta">{it["delta"]}</span></div>'
         for it in items
     )
     st.markdown(f'<div class="bento-grid">{cards_html}</div>', unsafe_allow_html=True)
@@ -464,6 +456,21 @@ elif selected_nav == "غرفة العمليات المثلى":
                 height=380,
             )
             st.plotly_chart(fig_util, use_container_width=True)
+
+        st.subheader("🌐 الفضاء التشغيلي خماسي الأبعاد (5D Operational Hyper-Space)")
+        fig_5d = px.scatter_3d(
+            baseline_result["schedule_df"],
+            x="وقت البدء (ساعة)",
+            y="المورد",
+            z="التكلفة التشغيلية",
+            size="المدة الإجمالية (ساعة)",
+            color="هامش الأمان (ساعة)",
+            hover_name="اسم الطلب",
+            color_continuous_scale="Viridis",
+            title="تحليل 5D: البدء × المورد × التكلفة × المدة (الحجم) × هامش الأمان (اللون)",
+        )
+        fig_5d.update_layout(template="plotly_white", font=dict(family="Cairo", color="#0F172A"), height=450)
+        st.plotly_chart(fig_5d, use_container_width=True)
 
         st.divider()
         col_ai, col_bn = st.columns([2, 1])
