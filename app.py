@@ -37,72 +37,62 @@ st.markdown(
     <style>
     @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap');
 
+    #MainMenu, footer, header { visibility: hidden; }
+
     html, body, [class*="css"], .stApp {
         font-family: 'Cairo', sans-serif !important;
         direction: rtl;
         text-align: right;
-        background: linear-gradient(180deg, #F8FAFC 0%, #EFF6FF 100%);
+        background-color: #F8FAFC;
+        color: #0F172A;
     }
     section[data-testid="stSidebar"] {
-        background: linear-gradient(180deg, #0F172A 0%, #1E293B 100%);
-        color: #F8FAFC;
-    }
-    section[data-testid="stSidebar"] * {
-        color: #E2E8F0;
+        background-color: #FFFFFF;
+        border-left: 1px solid #E2E8F0;
     }
     .exec-header {
-        background: linear-gradient(135deg, #0F172A 0%, #1E3A8A 60%, #0F172A 100%);
-        color: #FFFFFF;
-        padding: 20px 28px;
-        border-radius: 16px;
-        margin-bottom: 24px;
+        background-color: #FFFFFF;
+        color: #0F172A;
+        padding: 16px 24px;
+        border-radius: 14px;
+        margin-bottom: 20px;
         display: flex;
         justify-content: space-between;
         align-items: center;
-        box-shadow: 0 12px 32px rgba(15, 23, 42, 0.18);
-        border: 1px solid rgba(255, 255, 255, 0.12);
+        border: 1px solid #E2E8F0;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
     }
     .exec-badge {
-        background: rgba(16, 185, 129, 0.2);
-        color: #34D399;
-        border: 1px solid #10B981;
-        padding: 6px 14px;
-        border-radius: 24px;
+        background-color: #ECFDF5;
+        color: #059669;
+        border: 1px solid #A7F3D0;
+        padding: 5px 14px;
+        border-radius: 20px;
         font-size: 0.85rem;
         font-weight: 700;
-        letter-spacing: 0.3px;
     }
     div[data-testid="stMetric"] {
-        background: rgba(255, 255, 255, 0.92);
-        backdrop-filter: blur(12px);
+        background-color: #FFFFFF;
         border: 1px solid #E2E8F0;
-        border-right: 5px solid #3B82F6;
-        padding: 18px 22px;
-        border-radius: 14px;
-        box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
-        transition: transform 0.2s ease, box-shadow 0.2s ease;
-    }
-    div[data-testid="stMetric"]:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 10px 24px rgba(15, 23, 42, 0.1);
+        border-top: 3px solid #2563EB;
+        padding: 16px 20px;
+        border-radius: 12px;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+        font-variant-numeric: tabular-nums;
     }
     .stButton > button {
         border-radius: 10px;
         font-family: 'Cairo', sans-serif !important;
         font-weight: 700;
         padding: 8px 16px;
-        transition: all 0.2s ease;
-    }
-    .stButton > button:hover {
-        transform: translateY(-1px);
-        box-shadow: 0 4px 12px rgba(59, 130, 246, 0.25);
+        transition: all 0.15s ease;
     }
     </style>
     """,
     unsafe_allow_html=True,
 )
 
-EXEC_PALETTE = ["#0F172A", "#3B82F6", "#10B981", "#F59E0B", "#6366F1", "#EC4899"]
+EXEC_PALETTE = ["#2563EB", "#0EA5E9", "#10B981", "#F59E0B", "#8B5CF6"]
 
 
 def to_template_bytes(res_df: pd.DataFrame, ord_df: pd.DataFrame, stk_df: pd.DataFrame) -> bytes:
@@ -204,10 +194,10 @@ with st.sidebar:
         menu_icon="lightning-charge",
         default_index=0,
         styles={
-            "container": {"padding": "6px", "background-color": "#1E293B", "border-radius": "12px"},
-            "icon": {"color": "#60A5FA", "font-size": "18px"},
-            "nav-link": {"font-family": "Cairo", "font-size": "14px", "text-align": "right", "color": "#E2E8F0", "border-radius": "8px"},
-            "nav-link-selected": {"background-color": "#2563EB", "color": "#FFFFFF", "font-weight": "700"},
+            "container": {"padding": "4px", "background-color": "transparent"},
+            "icon": {"color": "#2563EB", "font-size": "17px"},
+            "nav-link": {"font-family": "Cairo", "font-size": "14px", "text-align": "right", "color": "#475569", "border-radius": "8px", "--hover-color": "#F1F5F9"},
+            "nav-link-selected": {"background-color": "#EFF6FF", "color": "#1D4ED8", "font-weight": "700"},
         },
     )
 
@@ -239,10 +229,10 @@ st.markdown(
     f"""
     <div class="exec-header">
         <div>
-            <h3 style="margin:0; color:#fff;">⚡ قرار | Qarar AI — {company['company_name']}</h3>
-            <span style="color:#94A3B8; font-size:0.85rem;">نظام الورديات: {shift_hours} ساعة/يوم | الهدف: {objective_mode.split('|')[0].strip()}</span>
+            <h3 style="margin:0; color:#0F172A;">⚡ قرار | Qarar AI — {company['company_name']}</h3>
+            <span style="color:#475569; font-size:0.85rem;">نظام الورديات: {shift_hours} ساعة/يوم | الهدف: {objective_mode.split('|')[0].strip()}</span>
         </div>
-        <span class="exec-badge">● متصل بقاعدة البيانات ({company.get('plan_status', 'Enterprise')})</span>
+        <span class="exec-badge">● متصل ({company.get('plan_status', 'Enterprise')})</span>
     </div>
     """,
     unsafe_allow_html=True,
@@ -376,9 +366,10 @@ elif selected_nav == "غرفة العمليات المثلى":
             )
             fig_gantt.update_yaxes(autorange="reversed")
             fig_gantt.update_layout(
-                font=dict(family="Cairo"),
-                paper_bgcolor="rgba(0,0,0,0)",
-                plot_bgcolor="rgba(0,0,0,0)",
+                template="plotly_white",
+                font=dict(family="Cairo", color="#0F172A"),
+                xaxis=dict(gridcolor="#F1F5F9"),
+                yaxis=dict(gridcolor="#F1F5F9"),
                 xaxis_title="التاريخ والوقت",
                 yaxis_title="المورد",
                 height=380,
@@ -395,9 +386,10 @@ elif selected_nav == "غرفة العمليات المثلى":
                 color_continuous_scale=["#3B82F6", "#0F172A"],
             )
             fig_util.update_layout(
-                font=dict(family="Cairo"),
-                paper_bgcolor="rgba(0,0,0,0)",
-                plot_bgcolor="rgba(0,0,0,0)",
+                template="plotly_white",
+                font=dict(family="Cairo", color="#0F172A"),
+                xaxis=dict(gridcolor="#F1F5F9"),
+                yaxis=dict(gridcolor="#F1F5F9"),
                 height=380,
             )
             st.plotly_chart(fig_util, use_container_width=True)
@@ -527,7 +519,7 @@ elif selected_nav == "التنبؤ المالي والتقارير":
             hole=0.45,
             color_discrete_sequence=["#0F172A", "#3B82F6", "#F59E0B"],
         )
-        fig_cost.update_layout(font=dict(family="Cairo"), paper_bgcolor="rgba(0,0,0,0)")
+        fig_cost.update_layout(template="plotly_white", font=dict(family="Cairo", color="#0F172A"))
         st.plotly_chart(fig_cost, use_container_width=True)
 
         e1, e2 = st.columns(2)
