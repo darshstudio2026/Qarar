@@ -53,16 +53,28 @@ st.markdown(
         background-color: #F6F7FB;
         color: #0F172A;
     }
-    .block-container {
-        padding: 1.1rem 1.6rem !important;
+    .block-container, [data-testid="stMainBlockContainer"] {
+        padding: 1.2rem 1.6rem !important;
         max-width: 100% !important;
     }
     section[data-testid="stSidebar"] {
-        width: 205px !important;
-        min-width: 205px !important;
-        max-width: 205px !important;
+        width: 220px !important;
+        min-width: 220px !important;
+        max-width: 220px !important;
+        z-index: 999;
         background: #FFFFFF;
         border-left: 1px solid #E0E7FF;
+    }
+    [data-testid="stMain"], .main {
+        margin-right: 220px !important;
+        width: calc(100% - 220px) !important;
+        box-sizing: border-box !important;
+        overflow-x: hidden !important;
+    }
+    body:has(section[data-testid="stSidebar"][aria-expanded="false"]) [data-testid="stMain"],
+    body:has(section[data-testid="stSidebar"][aria-expanded="false"]) .main {
+        margin-right: 0 !important;
+        width: 100% !important;
     }
     [data-testid="stSidebarContent"] {
         padding: 0.45rem 0.5rem !important;
@@ -253,22 +265,21 @@ if "resources_df" not in st.session_state:
 # -----------------------------------------------------------------------------
 with st.sidebar:
     st.markdown(
-        '<div style="display:flex;align-items:center;gap:10px;padding:4px 0 8px 0;">'
-        '<svg width="36" height="36" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">'
+        '<div style="display:flex;flex-direction:column;align-items:center;text-align:center;padding:6px 0 10px 0;">'
+        '<svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" style="filter:drop-shadow(0 8px 16px rgba(79,70,229,0.28));">'
         '<defs>'
-        '<linearGradient id="qTop" x1="0" y1="0" x2="40" y2="20" gradientUnits="userSpaceOnUse"><stop stop-color="#38BDF8"/><stop offset="1" stop-color="#2563EB"/></linearGradient>'
-        '<linearGradient id="qLeft" x1="0" y1="12" x2="20" y2="40" gradientUnits="userSpaceOnUse"><stop stop-color="#1D4ED8"/><stop offset="1" stop-color="#0F172A"/></linearGradient>'
-        '<linearGradient id="qRight" x1="20" y1="12" x2="40" y2="40" gradientUnits="userSpaceOnUse"><stop stop-color="#0EA5E9"/><stop offset="1" stop-color="#1E40AF"/></linearGradient>'
+        '<linearGradient id="qTop" x1="0" y1="0" x2="64" y2="32" gradientUnits="userSpaceOnUse"><stop stop-color="#06B6D4"/><stop offset="1" stop-color="#4F46E5"/></linearGradient>'
+        '<linearGradient id="qLeft" x1="0" y1="18" x2="32" y2="64" gradientUnits="userSpaceOnUse"><stop stop-color="#4F46E5"/><stop offset="1" stop-color="#1E1B4B"/></linearGradient>'
+        '<linearGradient id="qRight" x1="32" y1="18" x2="64" y2="64" gradientUnits="userSpaceOnUse"><stop stop-color="#7C3AED"/><stop offset="1" stop-color="#4F46E5"/></linearGradient>'
         '</defs>'
-        '<polygon points="20,3 36,12 20,21 4,12" fill="url(#qTop)"/>'
-        '<polygon points="4,12 20,21 20,37 4,28" fill="url(#qLeft)"/>'
-        '<polygon points="36,12 20,21 20,37 36,28" fill="url(#qRight)"/>'
-        '<circle cx="20" cy="21" r="4" fill="#10B981" stroke="#FFFFFF" stroke-width="1.5"/>'
+        '<polygon points="32,4 58,19 32,34 6,19" fill="url(#qTop)"/>'
+        '<polygon points="6,19 32,34 32,60 6,45" fill="url(#qLeft)"/>'
+        '<polygon points="58,19 32,34 32,60 58,45" fill="url(#qRight)"/>'
+        '<circle cx="32" cy="34" r="6" fill="#10B981" stroke="#FFFFFF" stroke-width="2"/>'
         '</svg>'
-        '<div>'
-        '<div style="font-size:1.25rem;font-weight:800;color:#0F172A;line-height:1.1;">قرار</div>'
-        '<span style="background:#EFF6FF;color:#1D4ED8;font-size:0.65rem;font-weight:700;padding:1px 7px;border-radius:10px;border:1px solid #BFDBFE;">QARAR AI</span>'
-        '</div></div>',
+        '<div style="display:block;text-align:center;margin-top:8px;font-family:Cairo,sans-serif;font-size:30px;font-weight:900;line-height:1.1;background:linear-gradient(135deg,#1E1B4B 0%,#4F46E5 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">قرار</div>'
+        '<span style="margin-top:4px;background:#EEF2FF;color:#4F46E5;font-size:0.7rem;font-weight:700;padding:2px 10px;border-radius:12px;border:1px solid #C7D2FE;">QARAR AI</span>'
+        '</div>',
         unsafe_allow_html=True,
     )
     st.caption(f"🏢 {company['company_name']} · **{company.get('plan_status', 'Enterprise')}**")
