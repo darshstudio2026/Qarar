@@ -40,30 +40,32 @@ st.markdown(
 
     #MainMenu, footer, header, [data-testid="stToolbar"] { visibility: hidden; height: 0; }
 
-    html, body, [class*="css"], .stApp, button, input, select, textarea, p, span, div, h1, h2, h3 {
+    html, body, [class*="css"], .stApp, button, input, select, textarea, p, h1, h2, h3 {
         font-family: 'IBM Plex Sans Arabic', 'Cairo', sans-serif !important;
         -webkit-font-smoothing: antialiased;
+    }
+    [data-testid="stIconMaterial"], .material-symbols-rounded, .material-symbols-outlined {
+        font-family: 'Material Symbols Rounded', 'Material Symbols Outlined', sans-serif !important;
     }
     html, body, [class*="css"], .stApp {
         direction: rtl;
         text-align: right;
-        background: radial-gradient(circle at 15% 15%, #EFF6FF 0%, #F8FAFC 45%, #EEF2FF 100%);
+        background-color: #F6F7FB;
         color: #0F172A;
     }
     .block-container {
-        padding: 1.2rem 1.8rem !important;
+        padding: 1.1rem 1.6rem !important;
         max-width: 100% !important;
     }
     section[data-testid="stSidebar"] {
-        width: 235px !important;
-        min-width: 235px !important;
-        max-width: 235px !important;
-        background: rgba(255, 255, 255, 0.94);
-        backdrop-filter: blur(20px);
-        border-left: 1px solid #E2E8F0;
+        width: 205px !important;
+        min-width: 205px !important;
+        max-width: 205px !important;
+        background: #FFFFFF;
+        border-left: 1px solid #E0E7FF;
     }
     [data-testid="stSidebarContent"] {
-        padding: 0.6rem 0.65rem !important;
+        padding: 0.45rem 0.5rem !important;
     }
     .stTabs [data-baseweb="tab-list"] {
         background: #E2E8F0;
@@ -165,7 +167,7 @@ def render_bento_kpis(items):
     )
     st.markdown(f'<div class="bento-grid">{cards_html}</div>', unsafe_allow_html=True)
 
-EXEC_PALETTE = ["#2563EB", "#0EA5E9", "#10B981", "#F59E0B", "#8B5CF6"]
+EXEC_PALETTE = ["#4F46E5", "#0D9488", "#F59E0B", "#EC4899", "#06B6D4"]
 
 
 def to_template_bytes(res_df: pd.DataFrame, ord_df: pd.DataFrame, stk_df: pd.DataFrame) -> bytes:
@@ -284,9 +286,9 @@ with st.sidebar:
         default_index=0,
         styles={
             "container": {"padding": "2px !important", "margin": "0 !important", "background-color": "transparent"},
-            "icon": {"color": "#2563EB", "font-size": "15px"},
-            "nav-link": {"font-family": "IBM Plex Sans Arabic", "font-size": "13px", "text-align": "right", "color": "#475569", "padding": "6px 10px", "margin": "2px 0", "border-radius": "8px", "--hover-color": "#F1F5F9"},
-            "nav-link-selected": {"background-color": "#EFF6FF", "color": "#1D4ED8", "font-weight": "700"},
+            "icon": {"color": "#4F46E5", "font-size": "14px"},
+            "nav-link": {"font-family": "IBM Plex Sans Arabic", "font-size": "12.5px", "text-align": "right", "color": "#475569", "padding": "5px 8px", "margin": "1px 0", "border-radius": "8px", "--hover-color": "#F1F5F9"},
+            "nav-link-selected": {"background-color": "#EEF2FF", "color": "#4F46E5", "font-weight": "700"},
         },
     )
 
