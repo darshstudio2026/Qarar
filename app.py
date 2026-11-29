@@ -37,24 +37,42 @@ st.markdown(
     <style>
     @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap');
 
-    #MainMenu, footer, header { visibility: hidden; }
+    #MainMenu, footer, header, [data-testid="stToolbar"] { visibility: hidden; height: 0; }
 
     html, body, [class*="css"], .stApp {
         font-family: 'Cairo', sans-serif !important;
         direction: rtl;
         text-align: right;
-        background-color: #F8FAFC;
+        background-color: #F4F6F9;
         color: #0F172A;
     }
     section[data-testid="stSidebar"] {
         background-color: #FFFFFF;
         border-left: 1px solid #E2E8F0;
+        padding-top: 12px;
+    }
+    .stTabs [data-baseweb="tab-list"] {
+        background: #E2E8F0;
+        padding: 4px;
+        border-radius: 12px;
+        gap: 4px;
+    }
+    .stTabs [data-baseweb="tab"] {
+        border-radius: 9px;
+        padding: 8px 18px;
+        font-weight: 600;
+        color: #475569;
+    }
+    .stTabs [aria-selected="true"] {
+        background: #FFFFFF !important;
+        color: #2563EB !important;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
     }
     .exec-header {
         background-color: #FFFFFF;
         color: #0F172A;
-        padding: 16px 24px;
-        border-radius: 14px;
+        padding: 18px 24px;
+        border-radius: 16px;
         margin-bottom: 20px;
         display: flex;
         justify-content: space-between;
@@ -71,26 +89,78 @@ st.markdown(
         font-size: 0.85rem;
         font-weight: 700;
     }
-    div[data-testid="stMetric"] {
-        background-color: #FFFFFF;
+    .bento-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 16px;
+        margin-bottom: 20px;
+    }
+    .bento-card {
+        background: #FFFFFF;
         border: 1px solid #E2E8F0;
-        border-top: 3px solid #2563EB;
-        padding: 16px 20px;
-        border-radius: 12px;
+        border-radius: 16px;
+        padding: 20px;
         box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
-        font-variant-numeric: tabular-nums;
+    }
+    .bento-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 10px;
+    }
+    .bento-title { font-size: 0.85rem; color: #64748B; font-weight: 600; }
+    .bento-icon {
+        width: 34px; height: 34px; border-radius: 10px;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 1rem;
+    }
+    .bento-val { font-size: 1.65rem; font-weight: 800; color: #0F172A; font-variant-numeric: tabular-nums; }
+    .bento-delta {
+        display: inline-block; margin-top: 6px; padding: 2px 10px;
+        border-radius: 12px; font-size: 0.75rem; font-weight: 700;
+        background: #EFF6FF; color: #2563EB;
+    }
+    .card-box {
+        background: #FFFFFF;
+        border: 1px solid #E2E8F0;
+        border-radius: 16px;
+        padding: 20px;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+        margin-bottom: 16px;
     }
     .stButton > button {
         border-radius: 10px;
+        border: 1px solid #CBD5E1;
         font-family: 'Cairo', sans-serif !important;
         font-weight: 700;
         padding: 8px 16px;
         transition: all 0.15s ease;
     }
+    .stButton > button:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 4px 12px rgba(37, 99, 235, 0.12);
+    }
     </style>
     """,
     unsafe_allow_html=True,
 )
+
+
+def render_bento_kpis(items):
+    cards_html = "".join(
+        f"""
+        <div class="bento-card">
+            <div class="bento-top">
+                <span class="bento-title">{it['title']}</span>
+                <span class="bento-icon" style="background:{it['bg']}; color:{it['fg']};">{it['icon']}</span>
+            </div>
+            <div class="bento-val">{it['value']}</div>
+            <span class="bento-delta">{it['delta']}</span>
+        </div>
+        """
+        for it in items
+    )
+    st.markdown(f'<div class="bento-grid">{cards_html}</div>', unsafe_allow_html=True)
 
 EXEC_PALETTE = ["#2563EB", "#0EA5E9", "#10B981", "#F59E0B", "#8B5CF6"]
 
@@ -337,11 +407,12 @@ elif selected_nav == "غرفة العمليات المثلى":
         for b in baseline_result.get("bottlenecks", []):
             st.warning(f"⚠️ {b}")
     else:
-        k1, k2, k3, k4 = st.columns(4)
-        k1.metric("إجمالي الطلبات المجدولة", f"{len(baseline_result['schedule_df'])}")
-        k2.metric("زمن التنفيذ الكلي", f"{baseline_result['makespan']} ساعة")
-        k3.metric("التكلفة التشغيلية", f"{baseline_result['total_cost']:,}")
-        k4.metric("استغلال الموارد", f"{baseline_result['utilization']}%")
+        render_bento_kpis([
+            {"title": "الطلبات المجدولة", "value": f"{len(baseline_result['schedule_df'])}", "delta": "100% التزام بالموعد", "icon": "📦", "bg": "#EFF6FF", "fg": "#2563EB"},
+            {"title": "زمن التنفيذ الكلي", "value": f"{baseline_result['makespan']} ساعة", "delta": f"ورديات {shift_hours} س", "icon": "⏱️", "bg": "#ECFDF5", "fg": "#059669"},
+            {"title": "التكلفة التشغيلية", "value": f"{baseline_result['total_cost']:,}", "delta": f"وفر {baseline_result['estimated_savings']:,}", "icon": "💰", "bg": "#FEF3C7", "fg": "#D97706"},
+            {"title": "استغلال الموارد", "value": f"{baseline_result['utilization']}%", "delta": "كفاءة التشغيل", "icon": "⚙️", "bg": "#F3E8FF", "fg": "#7C3AED"},
+        ])
 
         col_save1, col_save2 = st.columns([3, 1])
         with col_save1:

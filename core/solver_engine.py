@@ -72,6 +72,7 @@ def solve_schedule(
     frozen_schedule_df: Optional[pd.DataFrame] = None,
     current_hour: int = 0,
     start_datetime: Optional[datetime] = None,
+    **kwargs,
 ) -> Dict:
     """
     Enterprise-grade, domain-agnostic OR-Tools CP-SAT optimization engine.
