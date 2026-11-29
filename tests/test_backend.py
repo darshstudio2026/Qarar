@@ -1,15 +1,18 @@
 import unittest
 import pandas as pd
 
+from core.ai_advisor import execute_copilot_command
 from core.data_adapter import auto_map_columns, get_industry_preset
 from core.database import (
     get_optimization_history,
+    hash_password,
     init_db,
     load_company_data,
     login_company,
     register_company,
     save_company_data,
     save_optimization_run,
+    verify_password,
 )
 from core.risk_engine import run_monte_carlo_risk
 from core.solver_engine import solve_schedule
@@ -33,9 +36,22 @@ class TestQararBackend(unittest.TestCase):
 
     def test_solver_nan_and_empty_rows(self):
         r_nan = pd.concat([self.r, pd.DataFrame([{"resource_id": None, "capacity": None}])], ignore_index=True)
-        o_nan = pd.concat([self.o, pd.DataFrame([{"order_id": None, "duration_hours": "bad"}])], ignore_index=True)
+        o_nan = pd.concat([self.o, pd.DataFrame([{"order_id": None, "required_resource_id": None, "duration_hours": "bad"}])], ignore_index=True)
         res = solve_schedule(r_nan, o_nan, self.s)
         self.assertIn(res["status"], ("OPTIMAL", "FEASIBLE"))
+        self.assertIn("تاريخ ووقت البدء", res["schedule_df"].columns)
+        self.assertIn("تاريخ ووقت الانتهاء", res["schedule_df"].columns)
+
+    def test_salted_password_and_copilot(self):
+        h = hash_password("MySecret123")
+        self.assertTrue(h.startswith("pbkdf2$"))
+        self.assertTrue(verify_password("MySecret123", h))
+        self.assertFalse(verify_password("WrongPass", h))
+
+        c1 = execute_copilot_command("عطل المورد R-01", self.r, self.o)
+        self.assertEqual(c1["action"], "TOGGLE_RESOURCE")
+        c2 = execute_copilot_command("زود ساعات إضافية 6", self.r, self.o)
+        self.assertEqual(c2["action"], "SET_OVERTIME")
 
     def test_solver_stock_shortage(self):
         s_low = self.s.copy()

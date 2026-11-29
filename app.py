@@ -1,3 +1,4 @@
+from datetime import datetime, timedelta
 import io
 import pandas as pd
 import plotly.express as px
@@ -220,6 +221,9 @@ with st.sidebar:
         ],
     )
     shift_hours = st.select_slider("🕒 نظام الورديات (ساعة/يوم)", options=[8, 12, 16, 24], value=24)
+    default_start_date = (datetime.now() + timedelta(days=1)).date()
+    start_date_in = st.date_input("📅 تاريخ بدء الجدولة", value=default_start_date)
+    start_dt = datetime.combine(start_date_in, datetime.min.time()).replace(hour=8, minute=0)
 
     with st.expander("🤖 إعدادات المستشار الذكي (AI)"):
         ai_provider = st.selectbox("المزود", ["OpenAI", "Claude", "Gemini"])
@@ -251,6 +255,9 @@ baseline_result = solve_schedule(
     st.session_state["stock_df"],
     objective_mode=objective_mode,
     shift_hours_per_day=shift_hours,
+    overtime_hours=st.session_state.get("copilot_overtime", 0),
+    disabled_resources=st.session_state.get("copilot_disabled", []),
+    start_datetime=start_dt,
 )
 
 # =============================================================================
@@ -357,24 +364,23 @@ elif selected_nav == "غرفة العمليات المثلى":
 
         col_gantt, col_util = st.columns([2, 1])
         with col_gantt:
-            st.subheader("📊 مخطط جانت التفاعلي (Gantt Chart)")
-            fig_gantt = px.bar(
+            st.subheader("📊 مخطط جانت الزمني (Real-Calendar Gantt)")
+            fig_gantt = px.timeline(
                 baseline_result["schedule_df"],
-                base="وقت البدء (ساعة)",
-                x="المدة الإجمالية (ساعة)",
+                x_start="تاريخ ووقت البدء",
+                x_end="تاريخ ووقت الانتهاء",
                 y="المورد",
                 color="اسم الطلب",
-                orientation="h",
                 color_discrete_sequence=EXEC_PALETTE,
-                hover_data=["رقم الطلب", "وقت البدء (ساعة)", "وقت الانتهاء (ساعة)", "الموعد النهائي (ساعة)"],
+                hover_data=["رقم الطلب", "المدة الإجمالية (ساعة)", "هامش الأمان (ساعة)", "التكلفة التشغيلية"],
             )
+            fig_gantt.update_yaxes(autorange="reversed")
             fig_gantt.update_layout(
                 font=dict(family="Cairo"),
                 paper_bgcolor="rgba(0,0,0,0)",
                 plot_bgcolor="rgba(0,0,0,0)",
-                xaxis_title="الزمن (ساعة)",
+                xaxis_title="التاريخ والوقت",
                 yaxis_title="المورد",
-                barmode="overlay",
                 height=380,
             )
             st.plotly_chart(fig_gantt, use_container_width=True)
@@ -402,17 +408,30 @@ elif selected_nav == "غرفة العمليات المثلى":
             st.markdown(generate_executive_summary(baseline_result, api_key=api_key, provider=ai_provider))
             user_q = st.text_input("💬 اسأل المستشار الذكي أو أعطه أمراً (مثال: أضف طلب مستعجل لمدة 4 ساعات على R-01):")
             if user_q:
-                if any(k in user_q.lower() for k in ["أضف", "اضف", "add", "طلب مستعجل"]):
-                    cop = execute_copilot_command(user_q, st.session_state["resources_df"], st.session_state["orders_df"])
+                if any(k in user_q.lower() for k in ["أضف", "اضف", "add", "طلب مستعجل", "عطل", "أوقف", "شغل", "إضافية", "اضافية", "overtime"]):
+                    cop = execute_copilot_command(
+                        user_q,
+                        st.session_state["resources_df"],
+                        st.session_state["orders_df"],
+                        disabled_resources=st.session_state.get("copilot_disabled", []),
+                    )
                     if cop["action"] == "ADD_ORDER":
                         st.session_state["orders_df"] = cop["orders_df"]
                         save_company_data(cid, st.session_state["resources_df"], cop["orders_df"], st.session_state["stock_df"])
                         st.success(cop["message"])
                         st.rerun()
+                    elif cop["action"] == "TOGGLE_RESOURCE":
+                        st.session_state["copilot_disabled"] = cop["disabled_resources"]
+                        st.success(cop["message"])
+                        st.rerun()
+                    elif cop["action"] == "SET_OVERTIME":
+                        st.session_state["copilot_overtime"] = cop["overtime_hours"]
+                        st.success(cop["message"])
+                        st.rerun()
                     else:
                         st.info(cop["message"])
                 else:
-                    st.info(answer_question(user_q, baseline_result, api_key=api_key))
+                    st.info(answer_question(user_q, baseline_result, api_key=api_key, provider=ai_provider))
         with col_bn:
             st.subheader("🚨 كاشف الاختناقات")
             bns = baseline_result.get("bottlenecks", [])

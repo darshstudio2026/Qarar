@@ -1,12 +1,64 @@
-from typing import Dict, Optional
+import os
+import re
+from typing import Dict, List, Optional
+import pandas as pd
 import requests
 
 
+def _get_secret_key(provider: str, api_key: Optional[str]) -> Optional[str]:
+    if api_key and api_key.strip():
+        return api_key.strip()
+    env_map = {"OpenAI": "OPENAI_API_KEY", "Gemini": "GEMINI_API_KEY", "Claude": "ANTHROPIC_API_KEY"}
+    key_name = env_map.get(provider, "OPENAI_API_KEY")
+    val = os.environ.get(key_name)
+    if not val:
+        try:
+            import streamlit as st
+            val = st.secrets.get(key_name)
+        except Exception:
+            val = None
+    return val
+
+
+def _call_llm(prompt: str, provider: str, api_key: Optional[str]) -> Optional[str]:
+    key = _get_secret_key(provider, api_key)
+    if not key:
+        return None
+    try:
+        if provider == "OpenAI":
+            resp = requests.post(
+                "https://api.openai.com/v1/chat/completions",
+                headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
+                json={"model": "gpt-4o-mini", "messages": [{"role": "user", "content": prompt}], "max_tokens": 400},
+                timeout=12,
+            )
+            if resp.status_code == 200:
+                return resp.json()["choices"][0]["message"]["content"]
+        elif provider == "Gemini":
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={key}"
+            resp = requests.post(
+                url,
+                headers={"Content-Type": "application/json"},
+                json={"contents": [{"parts": [{"text": prompt}]}]},
+                timeout=12,
+            )
+            if resp.status_code == 200:
+                return resp.json()["candidates"][0]["content"]["parts"][0]["text"]
+        elif provider == "Claude":
+            resp = requests.post(
+                "https://api.anthropic.com/v1/messages",
+                headers={"x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json"},
+                json={"model": "claude-3-5-haiku-latest", "max_tokens": 400, "messages": [{"role": "user", "content": prompt}]},
+                timeout=12,
+            )
+            if resp.status_code == 200:
+                return resp.json()["content"][0]["text"]
+    except Exception:
+        return None
+    return None
+
+
 def generate_executive_summary(result: Dict, api_key: Optional[str] = None, provider: str = "OpenAI") -> str:
-    """
-    Translates mathematical optimization results into clear Arabic executive insights.
-    Uses LLM API if key is provided, otherwise falls back to a smart rule-based engine.
-    """
     if result.get("status") in ("ERROR", "INFEASIBLE"):
         bottlenecks = result.get("bottlenecks", [])
         b_text = "\n".join(f"- {b}" for b in bottlenecks) if bottlenecks else result.get("message", "")
@@ -33,9 +85,6 @@ def generate_executive_summary(result: Dict, api_key: Optional[str] = None, prov
     else:
         rule_based += "\n✅ **لا توجد اختناقات حرجة:** جميع الطلبات ضمن هوامش أمان مريحة."
 
-    if not api_key or not api_key.strip():
-        return rule_based
-
     prompt = (
         f"أنت مستشار عمليات تنفيذية. لخص نتائج الجدولة التالية بالعربية في 4 نقاط موجزة وعملية:\n"
         f"- زمن التنفيذ الكلي: {makespan} ساعة\n"
@@ -44,33 +93,28 @@ def generate_executive_summary(result: Dict, api_key: Optional[str] = None, prov
         f"- الوفر المقدر: {savings}\n"
         f"- التنبيهات: {bottlenecks}\n"
     )
-
-    try:
-        if provider == "OpenAI":
-            resp = requests.post(
-                "https://api.openai.com/v1/chat/completions",
-                headers={"Authorization": f"Bearer {api_key.strip()}", "Content-Type": "application/json"},
-                json={"model": "gpt-4o-mini", "messages": [{"role": "user", "content": prompt}], "max_tokens": 350},
-                timeout=10,
-            )
-            if resp.status_code == 200:
-                return resp.json()["choices"][0]["message"]["content"]
-    except Exception:
-        pass
-
-    return rule_based
+    llm_resp = _call_llm(prompt, provider, api_key)
+    return llm_resp if llm_resp else rule_based
 
 
-def answer_question(question: str, result: Dict, api_key: Optional[str] = None) -> str:
-    """
-    Natural Language Q&A over the optimization results.
-    """
+def answer_question(question: str, result: Dict, api_key: Optional[str] = None, provider: str = "OpenAI") -> str:
     q = question.strip()
     if not q:
         return "يرجى كتابة سؤالك حول الخطة المثلى."
 
     if result.get("status") in ("ERROR", "INFEASIBLE"):
         return f"لا توجد خطة مثلى حالياً بسبب: {result.get('message', 'قيود غير قابلة للحل')}."
+
+    prompt = (
+        f"أنت مستشار عمليات لنظام قرار AI. أجب باختصار ودقة بالعربية على سؤال المدير التالي بناءً على البيانات:\n"
+        f"السؤال: {q}\n"
+        f"البيانات: الزمن={result.get('makespan')} ساعة، التكلفة={result.get('total_cost')}، "
+        f"الاستغلال={result.get('utilization')}%، الوفر={result.get('estimated_savings')}، "
+        f"الاختناقات={result.get('bottlenecks', [])[:5]}"
+    )
+    llm_resp = _call_llm(prompt, provider, api_key)
+    if llm_resp:
+        return llm_resp
 
     q_lower = q.lower()
     if any(w in q_lower for w in ["تكلفة", "سعر", "مالي", "وفر", "cost", "roi"]):
@@ -95,29 +139,45 @@ def answer_question(question: str, result: Dict, api_key: Optional[str] = None) 
 
 def execute_copilot_command(
     command: str,
-    resources_df,
-    orders_df,
+    resources_df: pd.DataFrame,
+    orders_df: pd.DataFrame,
+    disabled_resources: Optional[List[str]] = None,
 ) -> Dict:
     """
-    True Interactive Copilot: parses natural language Arabic/English operational commands
-    such as adding an urgent order or disabling a resource, and returns mutated DataFrames + message.
+    Expanded Interactive Copilot supporting:
+    1. Adding urgent orders
+    2. Disabling/enabling resources
+    3. Adjusting overtime hours
     """
-    import re
-    import pandas as pd
-
     cmd = command.strip()
     cmd_l = cmd.lower()
+    disabled_list = list(disabled_resources or [])
 
-    # 1. Add urgent order command: e.g. "أضف طلب مستعجل لمدة 4 ساعات على R-01"
+    # 1. Disable / Enable resource
+    if any(k in cmd_l for k in ["عطل", "أوقف", "disable", "شغل", "فعل", "enable"]):
+        res_ids = resources_df["resource_id"].astype(str).tolist()
+        target_res = next((rid for rid in res_ids if rid.lower() in cmd_l), None)
+        if target_res:
+            if any(k in cmd_l for k in ["عطل", "أوقف", "disable"]):
+                if target_res not in disabled_list:
+                    disabled_list.append(target_res)
+                return {"action": "TOGGLE_RESOURCE", "orders_df": orders_df, "disabled_resources": disabled_list, "message": f"🛑 تم تعطيل المورد **{target_res}** وإعادة الجدولة."}
+            else:
+                disabled_list = [r for r in disabled_list if r != target_res]
+                return {"action": "TOGGLE_RESOURCE", "orders_df": orders_df, "disabled_resources": disabled_list, "message": f"✅ تم إعادة تشغيل المورد **{target_res}**."}
+
+    # 2. Adjust overtime
+    if any(k in cmd_l for k in ["إضافية", "اضافية", "overtime", "وردية"]):
+        num_match = re.search(r"(\d+)", cmd_l)
+        hrs = int(num_match.group(1)) if num_match else 4
+        return {"action": "SET_OVERTIME", "orders_df": orders_df, "overtime_hours": hrs, "message": f"🕒 تم ضبط الساعات الإضافية إلى **{hrs} ساعة**."}
+
+    # 3. Add urgent order
     if any(k in cmd_l for k in ["أضف", "اضف", "add", "طلب مستعجل", "urgent"]):
         dur_match = re.search(r"(\d+)\s*(ساعة|ساعات|h|hr|hrs|hours)?", cmd_l)
         dur = int(dur_match.group(1)) if dur_match else 4
         res_ids = resources_df["resource_id"].astype(str).tolist()
-        target_res = res_ids[0] if res_ids else "R-01"
-        for rid in res_ids:
-            if rid.lower() in cmd_l:
-                target_res = rid
-                break
+        target_res = next((rid for rid in res_ids if rid.lower() in cmd_l), res_ids[0] if res_ids else "R-01")
 
         new_id = f"VIP-{len(orders_df) + 101}"
         new_row = pd.DataFrame([{
@@ -140,5 +200,5 @@ def execute_copilot_command(
     return {
         "action": "NONE",
         "orders_df": orders_df,
-        "message": "💡 جرب أمراً مثل: 'أضف طلب مستعجل لمدة 4 ساعات على R-01'",
+        "message": "💡 جرب: 'أضف طلب مستعجل لمدة 4 ساعات على R-01' أو 'عطل المورد R-02' أو 'زود ساعات إضافية 4'",
     }

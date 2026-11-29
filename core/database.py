@@ -1,11 +1,24 @@
 import hashlib
+import hmac
 import json
+import os
 import sqlite3
 from datetime import datetime
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, Optional, Tuple
 import pandas as pd
 
 DB_PATH = "qarar_enterprise.db"
+
+
+def _get_database_url() -> Optional[str]:
+    url = os.environ.get("DATABASE_URL")
+    if not url:
+        try:
+            import streamlit as st
+            url = st.secrets.get("DATABASE_URL")
+        except Exception:
+            url = None
+    return url
 
 
 def _get_conn() -> sqlite3.Connection:
@@ -14,8 +27,25 @@ def _get_conn() -> sqlite3.Connection:
     return conn
 
 
-def _hash_password(password: str) -> str:
-    return hashlib.sha256(password.encode("utf-8")).hexdigest()
+def hash_password(password: str) -> str:
+    """Salted PBKDF2-HMAC-SHA256 password hashing with random 16-byte salt."""
+    salt = os.urandom(16)
+    dk = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, 100_000)
+    return f"pbkdf2${salt.hex()}${dk.hex()}"
+
+
+def verify_password(password: str, stored_hash: str) -> bool:
+    """Verifies PBKDF2 salted hash with backward compatibility for legacy SHA-256 hashes."""
+    if stored_hash.startswith("pbkdf2$"):
+        try:
+            _, salt_hex, dk_hex = stored_hash.split("$", 2)
+            salt = bytes.fromhex(salt_hex)
+            dk = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, 100_000)
+            return hmac.compare_digest(dk.hex(), dk_hex)
+        except Exception:
+            return False
+    legacy_hash = hashlib.sha256(password.encode("utf-8")).hexdigest()
+    return hmac.compare_digest(legacy_hash, stored_hash)
 
 
 def init_db() -> None:
@@ -75,11 +105,16 @@ def register_company(company_name: str, email: str, password: str) -> Tuple[bool
         now = datetime.utcnow().isoformat()
         cur.execute(
             "INSERT INTO companies (company_name, email, password_hash, plan_status, created_at) VALUES (?, ?, ?, 'Enterprise', ?)",
-            (company_name.strip(), email.strip().lower(), _hash_password(password), now),
+            (company_name.strip(), email.strip().lower(), hash_password(password), now),
         )
         conn.commit()
         cid = cur.lastrowid
-        company = {"company_id": cid, "company_name": company_name.strip(), "email": email.strip().lower(), "plan_status": "Enterprise"}
+        company = {
+            "company_id": cid,
+            "company_name": company_name.strip(),
+            "email": email.strip().lower(),
+            "plan_status": "Enterprise",
+        }
         return True, "تم تسجيل الشركة بنجاح!", company
     except sqlite3.IntegrityError:
         return False, "البريد الإلكتروني مسجل مسبقاً.", None
@@ -92,13 +127,18 @@ def login_company(email: str, password: str) -> Tuple[bool, str, Optional[Dict]]
     conn = _get_conn()
     cur = conn.cursor()
     cur.execute(
-        "SELECT company_id, company_name, email, plan_status FROM companies WHERE email = ? AND password_hash = ?",
-        (email.strip().lower(), _hash_password(password)),
+        "SELECT company_id, company_name, email, password_hash, plan_status FROM companies WHERE email = ?",
+        (email.strip().lower(),),
     )
     row = cur.fetchone()
     conn.close()
-    if row:
-        return True, "تم تسجيل الدخول بنجاح!", dict(row)
+    if row and verify_password(password, row["password_hash"]):
+        return True, "تم تسجيل الدخول بنجاح!", {
+            "company_id": row["company_id"],
+            "company_name": row["company_name"],
+            "email": row["email"],
+            "plan_status": row["plan_status"],
+        }
     return False, "بيانات الدخول غير صحيحة.", None
 
 
@@ -156,7 +196,7 @@ def save_optimization_run(company_id: int, run_name: str, objective_mode: str, r
     conn = _get_conn()
     cur = conn.cursor()
     now = datetime.utcnow().strftime("%Y-%m-%d %H:%M")
-    sched_j = result["schedule_df"].to_json(orient="records", force_ascii=False)
+    sched_j = result["schedule_df"].to_json(orient="records", force_ascii=False, date_format="iso")
     cur.execute(
         """
         INSERT INTO optimization_runs (

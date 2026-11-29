@@ -1,6 +1,17 @@
+from datetime import datetime, timedelta
 from typing import Dict, List, Optional
 import pandas as pd
 from ortools.sat.python import cp_model
+
+
+def _map_hour_to_datetime(base_dt: datetime, hour_offset: int, shift_hours_per_day: int) -> datetime:
+    """Maps abstract solver hours into real working timestamps respecting shift_hours_per_day."""
+    shift = max(1, min(24, int(shift_hours_per_day)))
+    if shift == 24:
+        return base_dt + timedelta(hours=hour_offset)
+    days = hour_offset // shift
+    rem_hours = hour_offset % shift
+    return base_dt + timedelta(days=days, hours=rem_hours)
 
 
 def _sanitize_dataframes(
@@ -60,6 +71,7 @@ def solve_schedule(
     shift_hours_per_day: int = 24,
     frozen_schedule_df: Optional[pd.DataFrame] = None,
     current_hour: int = 0,
+    start_datetime: Optional[datetime] = None,
 ) -> Dict:
     """
     Enterprise-grade, domain-agnostic OR-Tools CP-SAT optimization engine.
@@ -266,6 +278,7 @@ def solve_schedule(
             "bottlenecks": bottlenecks,
         }
 
+    base_dt = start_datetime or datetime.now().replace(hour=8, minute=0, second=0, microsecond=0)
     schedule_rows = []
     total_prod_cost = 0
     total_setup_cost = 0
@@ -275,6 +288,8 @@ def solve_schedule(
         s = solver.Value(ov["start_var"])
         e = solver.Value(ov["end_var"])
         slack = ov["deadline_hour"] - e
+        start_ts = _map_hour_to_datetime(base_dt, s, shift_hours_per_day)
+        end_ts = _map_hour_to_datetime(base_dt, e, shift_hours_per_day)
 
         # Determine chosen resource
         chosen = ov["presence_vars"][0]
@@ -301,6 +316,8 @@ def solve_schedule(
                 "رمز المورد": r_id,
                 "وقت البدء (ساعة)": s,
                 "وقت الانتهاء (ساعة)": e,
+                "تاريخ ووقت البدء": start_ts,
+                "تاريخ ووقت الانتهاء": end_ts,
                 "مدة التنفيذ (ساعة)": ov["duration_hours"],
                 "وقت التجهيز (ساعة)": setup_hrs,
                 "المدة الإجمالية (ساعة)": eff_dur,
