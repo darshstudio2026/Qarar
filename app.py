@@ -36,24 +36,34 @@ st.set_page_config(
 st.markdown(
     textwrap.dedent("""
     <style>
-    @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap');
 
     #MainMenu, footer, header, [data-testid="stToolbar"] { visibility: hidden; height: 0; }
 
+    html, body, [class*="css"], .stApp, button, input, select, textarea, p, span, div, h1, h2, h3 {
+        font-family: 'IBM Plex Sans Arabic', 'Cairo', sans-serif !important;
+        -webkit-font-smoothing: antialiased;
+    }
     html, body, [class*="css"], .stApp {
-        font-family: 'Cairo', sans-serif !important;
         direction: rtl;
         text-align: right;
         background: radial-gradient(circle at 15% 15%, #EFF6FF 0%, #F8FAFC 45%, #EEF2FF 100%);
         color: #0F172A;
     }
+    .block-container {
+        padding: 1.2rem 1.8rem !important;
+        max-width: 100% !important;
+    }
     section[data-testid="stSidebar"] {
-        width: 255px !important;
-        min-width: 255px !important;
-        background: rgba(255, 255, 255, 0.92);
+        width: 235px !important;
+        min-width: 235px !important;
+        max-width: 235px !important;
+        background: rgba(255, 255, 255, 0.94);
         backdrop-filter: blur(20px);
         border-left: 1px solid #E2E8F0;
-        padding-top: 0.75rem !important;
+    }
+    [data-testid="stSidebarContent"] {
+        padding: 0.6rem 0.65rem !important;
     }
     .stTabs [data-baseweb="tab-list"] {
         background: #E2E8F0;
@@ -273,20 +283,16 @@ with st.sidebar:
         icons=["database", "cpu", "sliders", "graph-up-arrow", "clock-history"],
         default_index=0,
         styles={
-            "container": {"padding": "2px", "background-color": "transparent"},
-            "icon": {"color": "#2563EB", "font-size": "16px"},
-            "nav-link": {"font-family": "Cairo", "font-size": "13.5px", "text-align": "right", "color": "#475569", "padding": "7px 12px", "border-radius": "8px", "--hover-color": "#F1F5F9"},
+            "container": {"padding": "2px !important", "margin": "0 !important", "background-color": "transparent"},
+            "icon": {"color": "#2563EB", "font-size": "15px"},
+            "nav-link": {"font-family": "IBM Plex Sans Arabic", "font-size": "13px", "text-align": "right", "color": "#475569", "padding": "6px 10px", "margin": "2px 0", "border-radius": "8px", "--hover-color": "#F1F5F9"},
             "nav-link-selected": {"background-color": "#EFF6FF", "color": "#1D4ED8", "font-weight": "700"},
         },
     )
 
     objective_mode = st.radio(
         "🎯 معيار التحسين:",
-        [
-            "أسرع وقت تسليم | Minimize Makespan",
-            "أقل تكلفة تشغيلية | Minimize Cost",
-            "توازن ذكي | Balanced",
-        ],
+        ["أسرع وقت تسليم", "أقل تكلفة تشغيلية", "توازن ذكي"],
     )
 
     with st.expander("⚙️ إعدادات متقدمة"):
