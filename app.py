@@ -48,33 +48,46 @@ st.markdown(
         font-family: 'Material Symbols Rounded', 'Material Symbols Outlined', sans-serif !important;
     }
     html, body, [class*="css"], .stApp {
-        direction: rtl;
-        text-align: right;
         background-color: #F6F7FB;
         color: #0F172A;
+    }
+    [data-testid="stAppViewContainer"] {
+        direction: ltr !important;
+        display: flex !important;
+        flex-direction: row-reverse !important;
+        width: 100vw !important;
+        overflow-x: hidden !important;
+    }
+    section[data-testid="stSidebar"] {
+        position: sticky !important;
+        top: 0 !important;
+        height: 100vh !important;
+        flex: 0 0 225px !important;
+        width: 225px !important;
+        min-width: 225px !important;
+        max-width: 225px !important;
+        transform: none !important;
+        background: #FFFFFF;
+        border-left: 1px solid #E2E8F0 !important;
+        border-right: none !important;
+    }
+    section[data-testid="stSidebar"][aria-expanded="false"] {
+        display: none !important;
+    }
+    section[data-testid="stMain"] {
+        flex: 1 1 auto !important;
+        min-width: 0 !important;
+        width: auto !important;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+    [data-testid="stMainBlockContainer"], [data-testid="stSidebarContent"] {
+        direction: rtl !important;
+        text-align: right !important;
     }
     .block-container, [data-testid="stMainBlockContainer"] {
         padding: 1.2rem 1.6rem !important;
         max-width: 100% !important;
-    }
-    section[data-testid="stSidebar"] {
-        width: 220px !important;
-        min-width: 220px !important;
-        max-width: 220px !important;
-        z-index: 999;
-        background: #FFFFFF;
-        border-left: 1px solid #E0E7FF;
-    }
-    [data-testid="stMain"], .main {
-        margin-right: 220px !important;
-        width: calc(100% - 220px) !important;
-        box-sizing: border-box !important;
-        overflow-x: hidden !important;
-    }
-    body:has(section[data-testid="stSidebar"][aria-expanded="false"]) [data-testid="stMain"],
-    body:has(section[data-testid="stSidebar"][aria-expanded="false"]) .main {
-        margin-right: 0 !important;
-        width: 100% !important;
     }
     [data-testid="stSidebarContent"] {
         padding: 0.45rem 0.5rem !important;
@@ -277,7 +290,7 @@ with st.sidebar:
         '<polygon points="58,19 32,34 32,60 58,45" fill="url(#qRight)"/>'
         '<circle cx="32" cy="34" r="6" fill="#10B981" stroke="#FFFFFF" stroke-width="2"/>'
         '</svg>'
-        '<div style="display:block;text-align:center;margin-top:8px;font-family:Cairo,sans-serif;font-size:30px;font-weight:900;line-height:1.1;background:linear-gradient(135deg,#1E1B4B 0%,#4F46E5 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">قرار</div>'
+        '<div style="display:block;text-align:center;margin-top:8px;font-family:Cairo,sans-serif;font-size:34px;font-weight:900;line-height:1.1;background:linear-gradient(135deg,#1E1B4B 0%,#4F46E5 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">قرار</div>'
         '<span style="margin-top:4px;background:#EEF2FF;color:#4F46E5;font-size:0.7rem;font-weight:700;padding:2px 10px;border-radius:12px;border:1px solid #C7D2FE;">QARAR AI</span>'
         '</div>',
         unsafe_allow_html=True,
