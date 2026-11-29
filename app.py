@@ -48,7 +48,7 @@ st.markdown(
         color: #0F172A;
     }
     section[data-testid="stSidebar"] {
-        min-width: 290px !important;
+        min-width: 285px !important;
         background: rgba(255, 255, 255, 0.88);
         backdrop-filter: blur(20px);
         border-left: 1px solid #E2E8F0;
@@ -149,16 +149,7 @@ st.markdown(
 
 def render_bento_kpis(items):
     cards_html = "".join(
-        textwrap.dedent(f"""
-        <div class="bento-card">
-            <div class="bento-top">
-                <span class="bento-title">{it['title']}</span>
-                <span class="bento-icon" style="background:{it['bg']}; color:{it['fg']};">{it['icon']}</span>
-            </div>
-            <div class="bento-val">{it['value']}</div>
-            <span class="bento-delta">{it['delta']}</span>
-        </div>
-        """).strip()
+        f'<div class="bento-card"><div class="bento-top"><span class="bento-title">{it["title"]}</span><span class="bento-icon" style="background:{it["bg"]}; color:{it["fg"]};">{it["icon"]}</span></div><div class="bento-val">{it["value"]}</div><span class="bento-delta">{it["delta"]}</span></div>'
         for it in items
     )
     st.markdown(f'<div class="bento-grid">{cards_html}</div>', unsafe_allow_html=True)
