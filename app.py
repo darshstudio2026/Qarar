@@ -1,3 +1,4 @@
+from datetime import datetime, timedelta
 import io
 import pandas as pd
 import plotly.express as px
@@ -36,72 +37,132 @@ st.markdown(
     <style>
     @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap');
 
+    #MainMenu, footer, header, [data-testid="stToolbar"] { visibility: hidden; height: 0; }
+
     html, body, [class*="css"], .stApp {
         font-family: 'Cairo', sans-serif !important;
         direction: rtl;
         text-align: right;
-        background: linear-gradient(180deg, #F8FAFC 0%, #EFF6FF 100%);
+        background-color: #F4F6F9;
+        color: #0F172A;
     }
     section[data-testid="stSidebar"] {
-        background: linear-gradient(180deg, #0F172A 0%, #1E293B 100%);
-        color: #F8FAFC;
+        background-color: #FFFFFF;
+        border-left: 1px solid #E2E8F0;
+        padding-top: 12px;
     }
-    section[data-testid="stSidebar"] * {
-        color: #E2E8F0;
+    .stTabs [data-baseweb="tab-list"] {
+        background: #E2E8F0;
+        padding: 4px;
+        border-radius: 12px;
+        gap: 4px;
+    }
+    .stTabs [data-baseweb="tab"] {
+        border-radius: 9px;
+        padding: 8px 18px;
+        font-weight: 600;
+        color: #475569;
+    }
+    .stTabs [aria-selected="true"] {
+        background: #FFFFFF !important;
+        color: #2563EB !important;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
     }
     .exec-header {
-        background: linear-gradient(135deg, #0F172A 0%, #1E3A8A 60%, #0F172A 100%);
-        color: #FFFFFF;
-        padding: 20px 28px;
+        background-color: #FFFFFF;
+        color: #0F172A;
+        padding: 18px 24px;
         border-radius: 16px;
-        margin-bottom: 24px;
+        margin-bottom: 20px;
         display: flex;
         justify-content: space-between;
         align-items: center;
-        box-shadow: 0 12px 32px rgba(15, 23, 42, 0.18);
-        border: 1px solid rgba(255, 255, 255, 0.12);
+        border: 1px solid #E2E8F0;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
     }
     .exec-badge {
-        background: rgba(16, 185, 129, 0.2);
-        color: #34D399;
-        border: 1px solid #10B981;
-        padding: 6px 14px;
-        border-radius: 24px;
+        background-color: #ECFDF5;
+        color: #059669;
+        border: 1px solid #A7F3D0;
+        padding: 5px 14px;
+        border-radius: 20px;
         font-size: 0.85rem;
         font-weight: 700;
-        letter-spacing: 0.3px;
     }
-    div[data-testid="stMetric"] {
-        background: rgba(255, 255, 255, 0.92);
-        backdrop-filter: blur(12px);
+    .bento-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 16px;
+        margin-bottom: 20px;
+    }
+    .bento-card {
+        background: #FFFFFF;
         border: 1px solid #E2E8F0;
-        border-right: 5px solid #3B82F6;
-        padding: 18px 22px;
-        border-radius: 14px;
-        box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
-        transition: transform 0.2s ease, box-shadow 0.2s ease;
+        border-radius: 16px;
+        padding: 20px;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
     }
-    div[data-testid="stMetric"]:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 10px 24px rgba(15, 23, 42, 0.1);
+    .bento-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 10px;
+    }
+    .bento-title { font-size: 0.85rem; color: #64748B; font-weight: 600; }
+    .bento-icon {
+        width: 34px; height: 34px; border-radius: 10px;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 1rem;
+    }
+    .bento-val { font-size: 1.65rem; font-weight: 800; color: #0F172A; font-variant-numeric: tabular-nums; }
+    .bento-delta {
+        display: inline-block; margin-top: 6px; padding: 2px 10px;
+        border-radius: 12px; font-size: 0.75rem; font-weight: 700;
+        background: #EFF6FF; color: #2563EB;
+    }
+    .card-box {
+        background: #FFFFFF;
+        border: 1px solid #E2E8F0;
+        border-radius: 16px;
+        padding: 20px;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+        margin-bottom: 16px;
     }
     .stButton > button {
         border-radius: 10px;
+        border: 1px solid #CBD5E1;
         font-family: 'Cairo', sans-serif !important;
         font-weight: 700;
         padding: 8px 16px;
-        transition: all 0.2s ease;
+        transition: all 0.15s ease;
     }
     .stButton > button:hover {
         transform: translateY(-1px);
-        box-shadow: 0 4px 12px rgba(59, 130, 246, 0.25);
+        box-shadow: 0 4px 12px rgba(37, 99, 235, 0.12);
     }
     </style>
     """,
     unsafe_allow_html=True,
 )
 
-EXEC_PALETTE = ["#0F172A", "#3B82F6", "#10B981", "#F59E0B", "#6366F1", "#EC4899"]
+
+def render_bento_kpis(items):
+    cards_html = "".join(
+        f"""
+        <div class="bento-card">
+            <div class="bento-top">
+                <span class="bento-title">{it['title']}</span>
+                <span class="bento-icon" style="background:{it['bg']}; color:{it['fg']};">{it['icon']}</span>
+            </div>
+            <div class="bento-val">{it['value']}</div>
+            <span class="bento-delta">{it['delta']}</span>
+        </div>
+        """
+        for it in items
+    )
+    st.markdown(f'<div class="bento-grid">{cards_html}</div>', unsafe_allow_html=True)
+
+EXEC_PALETTE = ["#2563EB", "#0EA5E9", "#10B981", "#F59E0B", "#8B5CF6"]
 
 
 def to_template_bytes(res_df: pd.DataFrame, ord_df: pd.DataFrame, stk_df: pd.DataFrame) -> bytes:
@@ -203,10 +264,10 @@ with st.sidebar:
         menu_icon="lightning-charge",
         default_index=0,
         styles={
-            "container": {"padding": "4px", "background-color": "#F8FAFC"},
-            "icon": {"color": "#3B82F6", "font-size": "18px"},
-            "nav-link": {"font-family": "Cairo", "font-size": "14px", "text-align": "right"},
-            "nav-link-selected": {"background-color": "#0F172A", "color": "#FFFFFF"},
+            "container": {"padding": "4px", "background-color": "transparent"},
+            "icon": {"color": "#2563EB", "font-size": "17px"},
+            "nav-link": {"font-family": "Cairo", "font-size": "14px", "text-align": "right", "color": "#475569", "border-radius": "8px", "--hover-color": "#F1F5F9"},
+            "nav-link-selected": {"background-color": "#EFF6FF", "color": "#1D4ED8", "font-weight": "700"},
         },
     )
 
@@ -220,6 +281,9 @@ with st.sidebar:
         ],
     )
     shift_hours = st.select_slider("🕒 نظام الورديات (ساعة/يوم)", options=[8, 12, 16, 24], value=24)
+    default_start_date = (datetime.now() + timedelta(days=1)).date()
+    start_date_in = st.date_input("📅 تاريخ بدء الجدولة", value=default_start_date)
+    start_dt = datetime.combine(start_date_in, datetime.min.time()).replace(hour=8, minute=0)
 
     with st.expander("🤖 إعدادات المستشار الذكي (AI)"):
         ai_provider = st.selectbox("المزود", ["OpenAI", "Claude", "Gemini"])
@@ -235,10 +299,10 @@ st.markdown(
     f"""
     <div class="exec-header">
         <div>
-            <h3 style="margin:0; color:#fff;">⚡ قرار | Qarar AI — {company['company_name']}</h3>
-            <span style="color:#94A3B8; font-size:0.85rem;">نظام الورديات: {shift_hours} ساعة/يوم | الهدف: {objective_mode.split('|')[0].strip()}</span>
+            <h3 style="margin:0; color:#0F172A;">⚡ قرار | Qarar AI — {company['company_name']}</h3>
+            <span style="color:#475569; font-size:0.85rem;">نظام الورديات: {shift_hours} ساعة/يوم | الهدف: {objective_mode.split('|')[0].strip()}</span>
         </div>
-        <span class="exec-badge">● متصل بقاعدة البيانات ({company.get('plan_status', 'Enterprise')})</span>
+        <span class="exec-badge">● متصل ({company.get('plan_status', 'Enterprise')})</span>
     </div>
     """,
     unsafe_allow_html=True,
@@ -251,6 +315,9 @@ baseline_result = solve_schedule(
     st.session_state["stock_df"],
     objective_mode=objective_mode,
     shift_hours_per_day=shift_hours,
+    overtime_hours=st.session_state.get("copilot_overtime", 0),
+    disabled_resources=st.session_state.get("copilot_disabled", []),
+    start_datetime=start_dt,
 )
 
 # =============================================================================
@@ -318,11 +385,14 @@ if selected_nav == "مركز البيانات والربط":
 
     gt1, gt2, gt3 = st.tabs(["الموارد | Resources", "الطلبات | Orders", "المخزون | Stock"])
     with gt1:
-        st.session_state["resources_df"] = st.data_editor(st.session_state["resources_df"], num_rows="dynamic", use_container_width=True, key="ed_res")
+        ed_res = st.data_editor(st.session_state["resources_df"], num_rows="dynamic", use_container_width=True, key="ed_res")
+        st.session_state["resources_df"] = ed_res.dropna(subset=["resource_id"]) if "resource_id" in ed_res.columns else ed_res
     with gt2:
-        st.session_state["orders_df"] = st.data_editor(st.session_state["orders_df"], num_rows="dynamic", use_container_width=True, key="ed_ord")
+        ed_ord = st.data_editor(st.session_state["orders_df"], num_rows="dynamic", use_container_width=True, key="ed_ord")
+        st.session_state["orders_df"] = ed_ord.dropna(subset=["order_id"]) if "order_id" in ed_ord.columns else ed_ord
     with gt3:
-        st.session_state["stock_df"] = st.data_editor(st.session_state["stock_df"], num_rows="dynamic", use_container_width=True, key="ed_stk")
+        ed_stk = st.data_editor(st.session_state["stock_df"], num_rows="dynamic", use_container_width=True, key="ed_stk")
+        st.session_state["stock_df"] = ed_stk.dropna(subset=["material_id"]) if "material_id" in ed_stk.columns else ed_stk
 
     if st.button("💾 حفظ التعديلات في قاعدة البيانات", type="primary"):
         save_company_data(cid, st.session_state["resources_df"], st.session_state["orders_df"], st.session_state["stock_df"])
@@ -337,11 +407,12 @@ elif selected_nav == "غرفة العمليات المثلى":
         for b in baseline_result.get("bottlenecks", []):
             st.warning(f"⚠️ {b}")
     else:
-        k1, k2, k3, k4 = st.columns(4)
-        k1.metric("إجمالي الطلبات المجدولة", f"{len(baseline_result['schedule_df'])}")
-        k2.metric("زمن التنفيذ الكلي", f"{baseline_result['makespan']} ساعة")
-        k3.metric("التكلفة التشغيلية", f"{baseline_result['total_cost']:,}")
-        k4.metric("استغلال الموارد", f"{baseline_result['utilization']}%")
+        render_bento_kpis([
+            {"title": "الطلبات المجدولة", "value": f"{len(baseline_result['schedule_df'])}", "delta": "100% التزام بالموعد", "icon": "📦", "bg": "#EFF6FF", "fg": "#2563EB"},
+            {"title": "زمن التنفيذ الكلي", "value": f"{baseline_result['makespan']} ساعة", "delta": f"ورديات {shift_hours} س", "icon": "⏱️", "bg": "#ECFDF5", "fg": "#059669"},
+            {"title": "التكلفة التشغيلية", "value": f"{baseline_result['total_cost']:,}", "delta": f"وفر {baseline_result['estimated_savings']:,}", "icon": "💰", "bg": "#FEF3C7", "fg": "#D97706"},
+            {"title": "استغلال الموارد", "value": f"{baseline_result['utilization']}%", "delta": "كفاءة التشغيل", "icon": "⚙️", "bg": "#F3E8FF", "fg": "#7C3AED"},
+        ])
 
         col_save1, col_save2 = st.columns([3, 1])
         with col_save1:
@@ -354,24 +425,24 @@ elif selected_nav == "غرفة العمليات المثلى":
 
         col_gantt, col_util = st.columns([2, 1])
         with col_gantt:
-            st.subheader("📊 مخطط جانت التفاعلي (Gantt Chart)")
-            fig_gantt = px.bar(
+            st.subheader("📊 مخطط جانت الزمني (Real-Calendar Gantt)")
+            fig_gantt = px.timeline(
                 baseline_result["schedule_df"],
-                base="وقت البدء (ساعة)",
-                x="المدة الإجمالية (ساعة)",
+                x_start="تاريخ ووقت البدء",
+                x_end="تاريخ ووقت الانتهاء",
                 y="المورد",
                 color="اسم الطلب",
-                orientation="h",
                 color_discrete_sequence=EXEC_PALETTE,
-                hover_data=["رقم الطلب", "وقت البدء (ساعة)", "وقت الانتهاء (ساعة)", "الموعد النهائي (ساعة)"],
+                hover_data=["رقم الطلب", "المدة الإجمالية (ساعة)", "هامش الأمان (ساعة)", "التكلفة التشغيلية"],
             )
+            fig_gantt.update_yaxes(autorange="reversed")
             fig_gantt.update_layout(
-                font=dict(family="Cairo"),
-                paper_bgcolor="rgba(0,0,0,0)",
-                plot_bgcolor="rgba(0,0,0,0)",
-                xaxis_title="الزمن (ساعة)",
+                template="plotly_white",
+                font=dict(family="Cairo", color="#0F172A"),
+                xaxis=dict(gridcolor="#F1F5F9"),
+                yaxis=dict(gridcolor="#F1F5F9"),
+                xaxis_title="التاريخ والوقت",
                 yaxis_title="المورد",
-                barmode="overlay",
                 height=380,
             )
             st.plotly_chart(fig_gantt, use_container_width=True)
@@ -386,9 +457,10 @@ elif selected_nav == "غرفة العمليات المثلى":
                 color_continuous_scale=["#3B82F6", "#0F172A"],
             )
             fig_util.update_layout(
-                font=dict(family="Cairo"),
-                paper_bgcolor="rgba(0,0,0,0)",
-                plot_bgcolor="rgba(0,0,0,0)",
+                template="plotly_white",
+                font=dict(family="Cairo", color="#0F172A"),
+                xaxis=dict(gridcolor="#F1F5F9"),
+                yaxis=dict(gridcolor="#F1F5F9"),
                 height=380,
             )
             st.plotly_chart(fig_util, use_container_width=True)
@@ -399,17 +471,30 @@ elif selected_nav == "غرفة العمليات المثلى":
             st.markdown(generate_executive_summary(baseline_result, api_key=api_key, provider=ai_provider))
             user_q = st.text_input("💬 اسأل المستشار الذكي أو أعطه أمراً (مثال: أضف طلب مستعجل لمدة 4 ساعات على R-01):")
             if user_q:
-                if any(k in user_q.lower() for k in ["أضف", "اضف", "add", "طلب مستعجل"]):
-                    cop = execute_copilot_command(user_q, st.session_state["resources_df"], st.session_state["orders_df"])
+                if any(k in user_q.lower() for k in ["أضف", "اضف", "add", "طلب مستعجل", "عطل", "أوقف", "شغل", "إضافية", "اضافية", "overtime"]):
+                    cop = execute_copilot_command(
+                        user_q,
+                        st.session_state["resources_df"],
+                        st.session_state["orders_df"],
+                        disabled_resources=st.session_state.get("copilot_disabled", []),
+                    )
                     if cop["action"] == "ADD_ORDER":
                         st.session_state["orders_df"] = cop["orders_df"]
                         save_company_data(cid, st.session_state["resources_df"], cop["orders_df"], st.session_state["stock_df"])
                         st.success(cop["message"])
                         st.rerun()
+                    elif cop["action"] == "TOGGLE_RESOURCE":
+                        st.session_state["copilot_disabled"] = cop["disabled_resources"]
+                        st.success(cop["message"])
+                        st.rerun()
+                    elif cop["action"] == "SET_OVERTIME":
+                        st.session_state["copilot_overtime"] = cop["overtime_hours"]
+                        st.success(cop["message"])
+                        st.rerun()
                     else:
                         st.info(cop["message"])
                 else:
-                    st.info(answer_question(user_q, baseline_result, api_key=api_key))
+                    st.info(answer_question(user_q, baseline_result, api_key=api_key, provider=ai_provider))
         with col_bn:
             st.subheader("🚨 كاشف الاختناقات")
             bns = baseline_result.get("bottlenecks", [])
@@ -505,7 +590,7 @@ elif selected_nav == "التنبؤ المالي والتقارير":
             hole=0.45,
             color_discrete_sequence=["#0F172A", "#3B82F6", "#F59E0B"],
         )
-        fig_cost.update_layout(font=dict(family="Cairo"), paper_bgcolor="rgba(0,0,0,0)")
+        fig_cost.update_layout(template="plotly_white", font=dict(family="Cairo", color="#0F172A"))
         st.plotly_chart(fig_cost, use_container_width=True)
 
         e1, e2 = st.columns(2)
